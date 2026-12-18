@@ -9,9 +9,9 @@
 <meta property="og:title" content="Hydra-BEV-JEPA · Vision-based driving">
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/outfit.woff2" as="font" crossorigin>
-<link rel="stylesheet" href="site.css">
-<script src="demo_data.js" defer></script>
-<script src="site.js" defer></script>
+<link rel="stylesheet" href="site.css?v=stage2-5">
+<script src="demo_data.js?v=stage2-5" defer></script>
+<script src="site.js?v=stage2-5" defer></script>
 </head>
 <body id="overview">
 <svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
@@ -45,8 +45,9 @@
 </section>
 <section id="demo" class="dark"><div class="wrap">
 <div class="eyebrow" data-zh="驾驶演示">Driving demo</div>
-<h2 data-zh="从相机画面到行驶轨迹">From cameras to <em>trajectories</em></h2>
-<p class="lead" data-zh="选择测试场景，查看车辆如何规划接下来的四秒。相机画面是同一时刻的快照，动态轨迹来自模型输出。">Choose a test scene and replay the four-second plan. The cameras show a single instant. The animated paths show the model’s forecasts.</p>
+<h2 data-zh="四路环视与轨迹规划">From cameras to <em>trajectories</em></h2>
+<p class="lead" data-zh="前两秒回放四路相机，每帧同步更新鸟瞰图和规划。到达 0 秒后，画面定格，继续播放未来四秒的预测与仿真执行。">Watch the four views and bird’s-eye plan update together for two seconds. At 0 s the cameras freeze while the final plan and its simulation play out over four seconds.</p>
+<div class="provenance"><span data-zh="NAVSIM 第二阶段 · 合成场景">NAVSIM Stage-2 · Synthetic scenes</span> <span>scene_type=1</span> <span>2 Hz</span></div>
 <div class="chooser">
 <button id="prev" class="square" aria-label="Previous scene"><svg><use href="#next"/></svg></button>
 <div id="sceneNames" aria-live="polite"></div>
@@ -56,7 +57,7 @@
 <div class="viewer">
 <section class="camera">
 <div class="viewTitle"><h3 data-zh="环视相机">Surround view</h3><span id="speed"></span></div>
-<div class="mainCam"><img id="large" width="512" height="256" alt=""><span id="camName"></span></div>
+<div class="mainCam"><canvas id="moving" width="512" height="256" role="img"></canvas><span id="camName"></span><button id="mediaState" disabled></button></div>
 <div id="cams"></div>
 <div id="details"></div>
 </section>
@@ -65,10 +66,16 @@
 <div class="stage">
 <canvas id="bev" width="1152" height="1000" aria-label="Driving plan. Choose an alternative path by selecting it or using the rank controls below."></canvas>
 <div class="pillset"><button id="viewMode">2D</button><button id="zoom" aria-pressed="false"></button><button id="paths" aria-pressed="true"><svg><use href="#layers"/></svg><span data-zh="候选轨迹">Paths</span></button></div>
-<div class="legend"><span class="cyan" data-zh="模型选择">Selected</span><span class="pink" data-zh="对照轨迹">Alternative</span></div>
+<div class="legend"><span class="cyan" data-zh="首选">Top-1</span><span class="pink" data-zh="备选">Alt</span><span id="historyKey" data-zh="历史">Past</span><span id="executionKey" data-zh="仿真">PDM</span></div>
 </div>
-<div class="timebar"><button id="go" aria-label="Play"><svg><use href="#play"/></svg></button><input id="scrub" aria-label="Trajectory time" type="range" min="0" max="4000" value="0" step="1"><span id="elapsed">0.00 / 4 s</span><button id="rate">1×</button></div>
-</section>
+</section></div>
+<div class="transport">
+<div class="phase"><div class="seg"><button id="replay" data-zh="回看历史">Replay views</button><button id="forecast" data-zh="四秒规划">4 s plan</button></div><span id="context"></span></div>
+<div class="timebar"><button id="go" aria-label="Play"><svg><use href="#play"/></svg></button>
+<button id="stepBack" aria-label="Previous camera frame" title="Previous frame"><svg viewBox="0 0 24 24"><path d="M6 5v14m12-14L9 12l9 7Z"/></svg></button><button id="stepAhead" aria-label="Next camera frame" title="Next frame"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7Z"/></svg></button>
+<div class="rail"><div class="ticks"><span data-zh="历史 −2 s">History −2 s</span><span>0 s</span><span data-zh="预测 +4 s">Forecast +4 s</span></div>
+<input id="scrub" aria-label="Synchronized replay time" type="range" min="-2000" max="4000" value="0" step="0.001"></div>
+<span id="timelineMode"></span><span id="elapsed">0 s</span><button id="rate">1×</button></div>
 </div>
 <section class="compare"><div class="row"><div><h3 data-zh="比较两条轨迹">Compare two paths</h3><p data-zh="点选地图上的轨迹，或按模型排序切换对照轨迹。下方分数是模型预测值。">Pick a path on the map or move through the ranking. These scores are model estimates.</p></div>
 <div class="rank"><button id="less" aria-label="Previous rank"><svg><use href="#next"/></svg></button><span id="order"></span><button id="more" aria-label="Next rank"><svg><use href="#next"/></svg></button></div></div>
@@ -76,7 +83,7 @@
 <div class="key"><span id="chosen" class="cyan"></span><span id="comparePath" class="pink"></span></div>
 <div id="met"></div>
 </section>
-<p class="fine" data-zh="12 个示例按场景得分选取，覆盖较高、中等及较低分段。回放只展示规划轨迹，未进行实车测试。">These 12 examples were selected across high, medium and low scene scores. All plans were evaluated offline.</p>
+<p class="fine" data-zh="每组有 5 个相机时刻。前 3 帧用最早可用观测补齐模型所需历史，仅作演示。后 2 帧有完整输入和评测得分。橙色为场景历史，绿色为 PDM 仿真执行。该场景没有人类驾驶的未来轨迹。">Each sequence has five camera timestamps. The first three plans repeat the earliest available observation to fill the input history and are unscored. The last two have full inputs and evaluation scores. Amber shows scene history and green shows the PDM simulation. Future human driving traces are unavailable.</p>
 </div></section>
 <section id="results" class="wrap paper">
 <div class="eyebrow" data-zh="评测结果">Evaluation</div>
@@ -89,7 +96,7 @@
 <div class="eyebrow" data-zh="研究说明">Study notes</div>
 <h2 data-zh="如何解读这些结果">Reading the results</h2>
 <details open><summary data-zh="车辆如何选择轨迹？">How does the planner choose a path?</summary><p data-zh="有相机输入时，系统将四路图像投影到同一张鸟瞰地图。它为 128 条候选轨迹分别预测行驶进度、道路合规性和碰撞风险等指标，并选择综合分数最高的一条。无相机场景使用自车运动信息单独评分。">When images are available, the planner projects four views onto a shared bird’s-eye map. It scores 128 paths for progress, road compliance, collision risk and other criteria, then selects the highest-ranked path. Scenes without cameras use a separate vehicle-motion scorer.</p></details>
-<details><summary data-zh="相机画面和动态轨迹来自哪里？">What is recorded and what is animated?</summary><p data-zh="相机画面来自仓库中导出的 NavHard 测试场景。动画在每隔半秒的八个轨迹点之间插值。青色是模型选择，粉色是备选方案。切换标注地图只改变底图，标注地图不代表真实行驶轨迹。">The camera snapshots come from the project’s NavHard test export. Playback interpolates eight planned poses at half-second intervals. Cyan marks the selected plan and pink a competing plan. The reference layer shows map labels, not a recorded vehicle trajectory.</p></details>
+<details><summary data-zh="画面、预测和仿真如何对齐？">How are the cameras, plans and simulation aligned?</summary><p data-zh="每个示例合并同一场景中有三个共同时间戳的两段连续窗口。视频按数据集时间戳切换四路画面，同时展示该时刻预测的 BEV 和未来四秒的 Top-1 规划，轨迹包含八个间隔半秒的点。标注地图仅在历史完整时可用。0 秒是合并窗口的末帧。此后青色轨迹在规划点间插值，绿色轨迹由 PDM 以 0.1 秒步长仿真得到。二者均为离线结果。">Each example joins two windows from the same scene with three shared frames. Each video frame is paired with its own BEV and four-second Top-1 plan at the dataset timestamp. Reference maps require a full history. Zero marks the final camera frame. The cyan cursor then interpolates eight half-second waypoints. Green follows the PDM simulation at 0.1 s intervals. Both are offline results.</p></details>
 <details><summary data-zh="为什么有时轨迹超出了底图？">Why can a path extend beyond the map?</summary><p data-zh="地图覆盖前方 48 米、后方 16 米，左右各 32 米。部分轨迹延伸到前方 60 米。超出地图的区域不显示道路预测。">The map covers 48 metres ahead, 16 behind and 32 to either side. Some paths reach 60 metres ahead. The area beyond the grid has no road prediction.</p></details>
 <details><summary data-zh="如何理解测试分数？">What does the test score represent?</summary><p data-zh="本页取仓库中最终模型的逐场景 PDM 分数均值并乘以 100。两个测试集独立统计。场景评分来自离线评测，不能据此推断公开榜单排名或实车安全性。">Each result is the mean of the final ensemble’s per-scene PDM scores multiplied by 100. The two sets are reported separately. Offline scores do not establish a public leaderboard rank or real-world driving safety.</p></details>
 <div class="sources"><a href="https://github.com/xspsych/JEPA/blob/main/REPORT.md" data-zh="技术报告">Technical report</a><a href="https://github.com/xspsych/JEPA/blob/main/results/eval_final_ens_test.csv" data-zh="测试集明细">Test scores</a><a href="https://github.com/xspsych/JEPA/blob/main/results/eval_final_ens_warmup.csv" data-zh="预热集明细">Warmup scores</a></div>
