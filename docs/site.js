@@ -5,7 +5,7 @@ const original=all('[data-zh]').map(e=>[e,e.innerHTML]);
 let zh=false;try{zh=localStorage.getItem('hydra-lang')==='zh'}catch{}
 const L=(a,b)=>zh?b:a, pad=n=>String(n).padStart(2,'0');
 const names=[['Open boulevard','城市直道'],['Approaching bus','对向巴士'],['Passing the coach','巴士交会'],['Covered pickup lane','有顶棚的接客区'],['Approach to the crossing','驶向路口'],['Park entrance','公园入口'],['Riverside crossing','滨河路口'],['Downtown corner','市区街角'],['Turning at a junction','交叉路口转向'],['Steel bridge','钢架桥面'],['Curbside traffic','路边车流'],['Road bend','道路弯道']];
-const queen=!!data.queenstown;
+const queen=!!(data.queenstown||data.nuScenes);
 const cams=queen?[['Front','前视'],['Front left','左前'],['Front right','右前'],['Rear','后视']]:[['Front','前视'],['Left','左视'],['Right','右视'],['Rear','后视']],keys=queen?['F','FL','FR','B']:['CAM_F0','CAM_L0','CAM_R0','CAM_B0'];
 const real=!!data.frames;
 const s=real?[data]:data.scenarios,vocab=data.vocab.map(a=>[[0,0,0],...a]),colors=['#63e4fb','#ff96c3'];
@@ -192,7 +192,7 @@ $('stepAhead').onclick=()=>stepFrame(1);
 $('mediaState').onclick=()=>{if(real){loadDrive();return}status='loading';statusUI();loadVideo()};
 function selectCamera(k){
  camera=k;pressed('#cams',k);cropViews();
- $('moving').setAttribute('aria-label',(real?(queen?'Queenstown':'Hazelwood'):L(...names[index]))+' · '+L(...cams[k]));
+ $('moving').setAttribute('aria-label',(real?(queen?(data.location||'Queenstown'):'Hazelwood'):L(...names[index]))+' · '+L(...cams[k]));
  $('camName').textContent=L(...cams[k])+'   /   '+keys[k]
 }
 function scenes(){
@@ -255,7 +255,7 @@ function paintMap(){
  for(const can of [cv,background]){if(can.width!==Math.round(W*ratio)||can.height!==Math.round(H*ratio)){can.width=Math.round(W*ratio);can.height=Math.round(H*ratio)}can.getContext('2d').setTransform(can.width/W,0,0,can.height/H,0,0)}
  $('viewMode').textContent=three?'2D':'3D';$('viewMode').setAttribute('aria-label',L('Switch to ','切换到 ')+$('viewMode').textContent);
  const grid=current()[layer&&current().bev_gt?'bev_gt':'bev_pred'], h=H*.82;
- const far=queen?(zoom?62:37):!zoom?62:Math.max(7,vocab[alt()][8][0]+2,vocab[best()][8][0]+2);
+ const far=queen?(zoom?62:(data.nuScenes?38:37)):!zoom?62:Math.max(7,vocab[alt()][8][0]+2,vocab[best()][8][0]+2);
  $('zoom').setAttribute('aria-pressed',zoom);
  $('zoom').setAttribute('aria-label',(queen?!zoom:zoom)?L('Show full map','显示全图'):L('Focus on compared paths','聚焦对比轨迹'));
  $('zoom').innerHTML='<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6'+(zoom?'':'M10 7v6')+'"/></svg>';
