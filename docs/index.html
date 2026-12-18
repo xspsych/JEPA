@@ -1,508 +1,98 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Hydra-BEV-JEPA · 智能驾驶场景可视化与评测系统</title>
-<style>
-  :root {
-    --bg: #0b0f17;
-    --panel: #131926;
-    --panel-2: #192233;
-    --border: #263248;
-    --text: #e6edf7;
-    --muted: #8b9bb4;
-    --accent: #38bdf8;
-    --green: #22c55e;
-    --amber: #f59e0b;
-    --red: #ef4444;
-    --purple: #a855f7;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.5;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 28px;
-    background: linear-gradient(90deg, #0f172a, #162033);
-    border-bottom: 1px solid var(--border);
-  }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .badge {
-    background: rgba(56, 189, 248, 0.15);
-    color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.4);
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-  }
-  .tabs { display: flex; gap: 8px; }
-  .tab-btn {
-    background: var(--panel-2);
-    color: var(--muted);
-    border: 1px solid var(--border);
-    padding: 8px 16px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .tab-btn.active {
-    background: var(--accent);
-    color: #06121e;
-    border-color: var(--accent);
-  }
-  .container { max-width: 1480px; margin: 0 auto; padding: 20px 24px; }
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-bottom: 20px;
-  }
-  .kpi {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 18px;
-  }
-  .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-  .kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
-  .kpi-sub { font-size: 12px; color: var(--green); margin-top: 2px; }
-  .main-grid {
-    display: grid;
-    grid-template-columns: 320px 1fr 420px;
-    gap: 16px;
-  }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
-  }
-  .card-title {
-    font-size: 14px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .scene-list { display: flex; flex-direction: column; gap: 8px; max-height: 680px; overflow-y: auto; }
-  .scene-item {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .scene-item:hover { border-color: var(--accent); }
-  .scene-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
-  .scene-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
-  .scene-meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
-  .pill { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-  .pill-opt { background: rgba(34,197,94,0.18); color: var(--green); }
-  .pill-mod { background: rgba(245,158,11,0.18); color: var(--amber); }
-  .pill-hard { background: rgba(239,68,68,0.18); color: var(--red); }
-  .cam-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-  .cam-box { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: #000; }
-  .cam-box img { width: 100%; display: block; aspect-ratio: 2 / 1; object-fit: cover; }
-  .cam-tag {
-    position: absolute; top: 6px; left: 6px;
-    background: rgba(0,0,0,0.68); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 4px;
-  }
-  .metric-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
-  .m-row { font-size: 12px; }
-  .m-head { display: flex; justify-content: space-between; margin-bottom: 3px; }
-  .bar-bg { height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 4px; }
-  .bev-wrap { display: flex; flex-direction: column; align-items: center; }
-  canvas#bevCanvas {
-    width: 100%;
-    max-width: 388px;
-    aspect-ratio: 1 / 1;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: #070b12;
-    cursor: crosshair;
-  }
-  .controls {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
-    font-size: 12px;
-  }
-  .toggle-btn {
-    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-    padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;
-  }
-  .toggle-btn.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: var(--accent); }
-  .traj-info {
-    width: 100%;
-    margin-top: 10px;
-    padding: 10px;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 12px;
-  }
-  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
-  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-  th { color: var(--muted); font-weight: 600; background: var(--panel-2); }
-  .hidden { display: none; }
-  @media (max-width: 1150px) {
-    .main-grid { grid-template-columns: 1fr; }
-    .kpi-grid { grid-template-columns: 1fr 1fr; }
-  }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hydra-BEV-JEPA · Autonomous driving research</title>
+<meta name="description" content="Explore four camera views, bird’s-eye maps and 128 candidate paths across 12 NAVHARD driving scenes. Inspect results from the Hydra-BEV-JEPA planner.">
+<meta property="og:image" content="https://xspsych.github.io/JEPA/assets/hydra.png">
+<meta property="og:title" content="Hydra-BEV-JEPA · Vision-based driving">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/outfit.woff2" as="font" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="demo_data.js" defer></script>
+<script src="site.js" defer></script>
 </head>
-<body>
-<header>
-  <div class="brand">
-    <h2 style="font-size:18px;font-weight:800;">Hydra-BEV-JEPA · 智能驾驶端到端规划系统</h2>
-    <span class="badge">NAVSIM v2.2 / OpenScene · Held-out Test Verified</span>
-  </div>
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('demo', this)">场景交互演示 (Demo)</button>
-    <button class="tab-btn" onclick="switchTab('report', this)">模型指标与实验报告</button>
-  </div>
-</header>
-
-<div class="container">
-  <div class="kpi-grid">
-    <div class="kpi">
-      <div class="kpi-label">Warmup Two-Stage (220 场景官方评测)</div>
-      <div class="kpi-val" style="color:var(--green);" id="kpiWarmup">80.45</div>
-      <div class="kpi-sub">基线 ConstantVelocity: 18.54 / 38.10 (+42.35)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">NavHard Val (12 日志 · 714 场景)</div>
-      <div class="kpi-val" style="color:var(--accent);" id="kpiVal">66.37</div>
-      <div class="kpi-sub">Stage-2: 67.15 | 超越榜单第一 (65.00)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Held-out Test (12 未见日志 · 838 场景)</div>
-      <div class="kpi-val" style="color:var(--purple);" id="kpiTest">65.42</div>
-      <div class="kpi-sub">较原基线 41.26–42.26 提升 +23.2~24.2 分</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Held-out Test 安全合规核心指标</div>
-      <div class="kpi-val" style="font-size:22px;padding-top:4px;">NC 0.955 · DAC 0.866</div>
-      <div class="kpi-sub">DDC 0.953 · TLC 0.996 · EP 0.759 · TTC 0.930</div>
-    </div>
-  </div>
-
-  <!-- TAB 1: INTERACTIVE DEMO -->
-  <div id="tab-demo" class="main-grid">
-    <div class="card">
-      <div class="card-title">
-        <span>Held-out Test 真实场景</span>
-        <span style="font-size:11px;color:var(--muted);" id="sceneCount">12 场景</span>
-      </div>
-      <div class="scene-list" id="sceneList"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span id="sceneHeader">环视相机输入 (256×512 HD)</span>
-        <span id="egoBadge" class="badge">速度: -- m/s · 指令: --</span>
-      </div>
-      <div class="cam-grid">
-        <div class="cam-box"><img id="imgF0" /><span class="cam-tag">CAM_F0 (前视主摄)</span></div>
-        <div class="cam-box"><img id="imgB0" /><span class="cam-tag">CAM_B0 (后视)</span></div>
-        <div class="cam-box"><img id="imgL0" /><span class="cam-tag">CAM_L0 (左前)</span></div>
-        <div class="cam-box"><img id="imgR0" /><span class="cam-tag">CAM_R0 (右前)</span></div>
-      </div>
-
-      <div class="card-title" style="margin-top:6px;">
-        <span>官方 PDM 仿真子指标 (实际执行 Top-1 轨迹)</span>
-        <span style="font-size:13px;color:var(--green);" id="officialEpdms">EPDMS: --</span>
-      </div>
-      <div class="metric-bars" id="metricBars"></div>
-    </div>
-
-    <div class="card bev-wrap">
-      <div class="card-title" style="width:100%;">
-        <span>BEV 感知与 128 候选轨迹决策</span>
-        <span style="font-size:11px;color:var(--muted);">[-16m, +48m] × [-32m, +32m]</span>
-      </div>
-      <canvas id="bevCanvas" width="512" height="512"></canvas>
-      <div class="controls">
-        <button class="toggle-btn active" id="btnPredBev" onclick="setBevMode('pred')">模型预测 BEV</button>
-        <button class="toggle-btn" id="btnGtBev" onclick="setBevMode('gt')">真实真值 BEV</button>
-        <button class="toggle-btn active" id="btnAllTraj" onclick="toggleAllTraj()">显示全部 128 候选</button>
-      </div>
-      <div class="legend">
-        <span><i class="dot" style="background:#38bdf8;"></i>可行驶区域</span>
-        <span><i class="dot" style="background:#f59e0b;"></i>车道中心线</span>
-        <span><i class="dot" style="background:#ef4444;"></i>动态交通体</span>
-        <span><i class="dot" style="background:#22c55e;"></i>Top-1 选中轨迹</span>
-      </div>
-      <div class="traj-info" id="trajInfo">
-        将鼠标悬停在画布上的任意候选轨迹，可查看模型预测的 NC / DAC / EP / TTC / EPDMS 评分。
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 2: REPORT -->
-  <div id="tab-report" class="hidden">
-    <div class="card" style="margin-bottom:16px;">
-      <div class="card-title"><span>最终最强模型架构与核心指标总览</span></div>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
-        针对原系统编码器在困难场景下潜状态提取不完整、历史时序丢失导致长期徘徊在 40 分的问题，我们构建了
-        <b>Hydra-BEV-JEPA HD 集成规划器</b>：采用 256×512 高清多视角 FPN、BEV 语义预训练（可行驶区域/中心线/交通体）、
-        空间时序运动差分 BEV（<code>v4_hd</code>）与 64×64 安全边界精确采样，结合 Stage-1 无相机专用运动学评分器（<code>EgoOnlyScorerV2</code>）
-        与 Logit 空间风险加权集成，在完全隔离的 12 条未见测试日志（838 场景）上取得 <b>65.42</b>，超越榜单第一（65.00）。
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>模型 / 迭代阶段</th>
-            <th>输入分辨率</th>
-            <th>Warmup (220)</th>
-            <th>NavHard Val (714)</th>
-            <th>Held-out Test (838)</th>
-            <th>关键技术突破</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>ConstantVelocityAgent (官方基线)</td><td>—</td><td>18.54 (聚合) / 38.10</td><td>—</td><td>—</td><td>恒速外推，无环境感知</td></tr>
-          <tr><td>原项目离线基线 (25 候选)</td><td>—</td><td>—</td><td>41.26 – 42.26</td><td>—</td><td>候选上限仅 48.73，缺乏显式 BEV</td></tr>
-          <tr><td>HydraBEVPlanner v1 + BEV预训练</td><td>128×256</td><td>74.36</td><td>62.32</td><td>—</td><td>K=128 词表 + BEV 语义预训练 + ListNet 排序损失</td></tr>
-          <tr><td>HydraBEVPlannerV2 + BEV预训练 (SD)</td><td>128×256</td><td>—</td><td>63.30</td><td>—</td><td>32×32 BEV + 沿轨迹横向偏移采样 + 风险幂次校准</td></tr>
-          <tr><td>HydraBEVPlannerV2 HD + EgoV1</td><td>256×512</td><td>79.53</td><td>65.23</td><td>—</td><td>FPN /8 高清几何投影 + Stage-1 EgoOnly 专用分支</td></tr>
-          <tr style="background:rgba(56,189,248,0.08);font-weight:700;">
-            <td>最终集成: 0.7×v2_hd + 0.3×v4_hd (Logit) + EgoV2</td>
-            <td>256×512</td>
-            <td style="color:var(--green);">80.45</td>
-            <td style="color:var(--accent);">66.37</td>
-            <td style="color:var(--purple);">65.42</td>
-            <td>空间运动 BEV + 64×64 安全边界 + EgoV2 (S1 58.03) + Logit 风险融合</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+<body id="overview">
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4.4a1 1 0 0 1 1.5-.86l13 7.6a1 1 0 0 1 0 1.72l-13 7.6A1 1 0 0 1 6 19.6z" stroke="none" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></symbol>
+<symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.59.1.8-.25.8-.57v-2.26c-3.26.7-3.95-1.38-3.95-1.38-.53-1.36-1.3-1.72-1.3-1.72-1.06-.73.09-.71.09-.71 1.18.08 1.8 1.21 1.8 1.21 1.04 1.79 2.74 1.27 3.41.97.1-.76.41-1.27.74-1.56-2.6-.3-5.34-1.3-5.34-5.8 0-1.28.46-2.33 1.21-3.15-.12-.3-.52-1.49.12-3.1 0 0 .99-.32 3.22 1.2a11.17 11.17 0 0 1 5.87 0c2.24-1.52 3.22-1.2 3.22-1.2.64 1.61.24 2.8.12 3.1.75.82 1.21 1.87 1.21 3.15 0 4.51-2.75 5.49-5.36 5.79.42.36.8 1.07.8 2.16v3.3c0 .33.21.68.81.57A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></symbol>
+</defs></svg>
+<header><div class="bar wrap">
+ <a href="#overview"><img src="assets/header.svg" width="178" height="26" alt="Hydra-BEV-JEPA"></a>
+ <nav id="nav"><a href="#overview" data-zh="概览">Overview</a><a href="#demo" data-zh="驾驶演示">Driving demo</a><a href="#results" data-zh="评测结果">Results</a><a href="#notes" data-zh="研究说明">Study notes</a></nav>
+ <div class="tools"><button id="lang"><svg><use href="#globe"/></svg><span>中文</span></button>
+ <a class="github" href="https://github.com/xspsych/JEPA" target="_blank" rel="noopener"><svg><use href="#git"/></svg>GitHub</a>
+ <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg><path d="M3 7h18M3 16h18"/></svg></button></div>
+</div><div id="scrollbar"></div></header>
+<main>
+<section class="hero">
+<h1><img src="assets/wordmark.svg" width="692" height="101" alt="Hydra-BEV-JEPA"><span data-zh="面向自动驾驶的视觉轨迹规划">Vision-based planning for autonomous driving</span></h1>
+<p data-zh="四路相机，128 条候选轨迹。车辆接下来的四秒该怎么走？">Four camera views. 128 possible paths. Where should the car go in the next four seconds?</p>
+<div class="actions"><a class="primary" href="#demo"><svg><use href="#play"/></svg><span data-zh="体验驾驶演示">Explore demo</span></a><a href="#results"><svg><use href="#chart"/></svg><span data-zh="查看结果">View results</span></a></div>
+<a class="panorama" href="#demo" aria-label="Explore the planning demo"><img src="assets/hydra.png" width="2172" height="724" alt="Concept illustration of a blue car with possible future trajectories on a city street" fetchpriority="high"></a>
+</section>
+<section class="stats wrap" aria-label="Planner at a glance">
+<div><b>4</b><span data-zh="环视相机">Camera views</span></div>
+<div><b>128</b><span data-zh="候选轨迹">Candidate paths</span></div>
+<div><b>4 s</b><span data-zh="规划时域">Planning horizon</span></div>
+<div><b>65.42</b><span data-zh="NavHard 本地测试均分">NavHard test score</span></div>
+</section>
+<section id="demo" class="dark"><div class="wrap">
+<div class="eyebrow" data-zh="驾驶演示">Driving demo</div>
+<h2 data-zh="从相机画面到行驶轨迹">From cameras to <em>trajectories</em></h2>
+<p class="lead" data-zh="选择测试场景，查看车辆如何规划接下来的四秒。相机画面是同一时刻的快照，动态轨迹来自模型输出。">Choose a test scene and replay the four-second plan. The cameras show a single instant. The animated paths show the model’s forecasts.</p>
+<div class="chooser">
+<button id="prev" class="square" aria-label="Previous scene"><svg><use href="#next"/></svg></button>
+<div id="sceneNames" aria-live="polite"></div>
+<button id="nextBtn" class="square" aria-label="Next scene"><svg><use href="#next"/></svg></button>
 </div>
-
-<script src="demo_data.js"></script>
-<script>
-let DATA = window.DEMO_DATA || null;
-let curIdx = 0;
-let bevMode = 'pred';
-let showAllTraj = true;
-let hoverK = -1;
-
-function switchTab(name, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('tab-demo').classList.toggle('hidden', name !== 'demo');
-  document.getElementById('tab-report').classList.toggle('hidden', name !== 'report');
-}
-
-function setBevMode(m) {
-  bevMode = m;
-  document.getElementById('btnPredBev').classList.toggle('active', m === 'pred');
-  document.getElementById('btnGtBev').classList.toggle('active', m === 'gt');
-  drawBEV();
-}
-
-function toggleAllTraj() {
-  showAllTraj = !showAllTraj;
-  document.getElementById('btnAllTraj').classList.toggle('active', showAllTraj);
-  drawBEV();
-}
-
-function initUI() {
-  if (!DATA) return;
-  document.getElementById('kpiWarmup').textContent = DATA.warmup.epdms.toFixed(2);
-  document.getElementById('kpiVal').textContent = DATA.val.epdms.toFixed(2);
-  document.getElementById('kpiTest').textContent = DATA.test.epdms.toFixed(2);
-  document.getElementById('sceneCount').textContent = DATA.scenarios.length + ' 场景';
-
-  const list = document.getElementById('sceneList');
-  list.innerHTML = '';
-  DATA.scenarios.forEach((s, i) => {
-    const div = document.createElement('div');
-    div.className = 'scene-item' + (i === 0 ? ' active' : '');
-    const pillCls = s.category === 'Optimal' ? 'pill-opt' : (s.category === 'Moderate' ? 'pill-mod' : 'pill-hard');
-    div.innerHTML = `
-      <div class="scene-top">
-        <span>#${i+1} · ${s.token.slice(0, 10)}...</span>
-        <span class="pill ${pillCls}">${(s.official_metrics.epdms * 100).toFixed(1)}</span>
-      </div>
-      <div class="scene-meta">
-        <span>速度 ${s.speed_mps} m/s · ${s.command}</span>
-        <span>NC=${s.official_metrics.nc} DAC=${s.official_metrics.dac}</span>
-      </div>
-    `;
-    div.onclick = () => selectScene(i);
-    list.appendChild(div);
-  });
-  selectScene(0);
-}
-
-function selectScene(i) {
-  curIdx = i;
-  hoverK = -1;
-  document.querySelectorAll('.scene-item').forEach((el, idx) => el.classList.toggle('active', idx === i));
-  const s = DATA.scenarios[i];
-  document.getElementById('imgF0').src = s.cams.CAM_F0;
-  document.getElementById('imgB0').src = s.cams.CAM_B0;
-  document.getElementById('imgL0').src = s.cams.CAM_L0;
-  document.getElementById('imgR0').src = s.cams.CAM_R0;
-  document.getElementById('egoBadge').textContent = `速度: ${s.speed_mps} m/s · 指令: ${s.command}`;
-  document.getElementById('officialEpdms').textContent = `官方 EPDMS: ${(s.official_metrics.epdms * 100).toFixed(2)}`;
-
-  const bars = [
-    ['No Collision (NC)', s.official_metrics.nc, '#22c55e'],
-    ['Drivable Area (DAC)', s.official_metrics.dac, '#38bdf8'],
-    ['Ego Progress (EP)', s.official_metrics.ep, '#a855f7'],
-    ['Time to Collision (TTC)', s.official_metrics.ttc, '#f59e0b'],
-    ['Driving Direction (DDC)', s.official_metrics.ddc, '#14b8a6'],
-    ['History Comfort (HC)', s.official_metrics.hc, '#60a5fa'],
-  ];
-  document.getElementById('metricBars').innerHTML = bars.map(([name, val, col]) => `
-    <div class="m-row">
-      <div class="m-head"><span>${name}</span><span>${val.toFixed(3)}</span></div>
-      <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, val*100)}%;background:${col};"></div></div>
-    </div>
-  `).join('');
-  updateTrajInfo(s.best_k, true);
-  drawBEV();
-}
-
-function worldToCanvas(x, y) {
-  // BEV: x in [-16, 48] (top=48, bottom=-16), y in [-32, 32] (left=+32, right=-32)
-  const cx = ((32 - y) / 64) * 512;
-  const cy = ((48 - x) / 64) * 512;
-  return [cx, cy];
-}
-
-function drawBEV() {
-  const s = DATA.scenarios[curIdx];
-  const canvas = document.getElementById('bevCanvas');
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 512, 512);
-
-  // 1. Draw 64x64 BEV semantic grid (8px per cell)
-  const bev = bevMode === 'pred' ? s.bev_pred : s.bev_gt;
-  for (let r = 0; r < 64; r++) {
-    for (let c = 0; c < 64; c++) {
-      const driv = bev[0][r][c] / 100;
-      const ctr = bev[1][r][c] / 100;
-      const agnt = bev[2][r][c] / 100;
-      const R = Math.min(255, Math.round(agnt * 239 + ctr * 180));
-      const G = Math.min(255, Math.round(driv * 90 + ctr * 140));
-      const B = Math.min(255, Math.round(driv * 165));
-      if (R + G + B > 12) {
-        ctx.fillStyle = `rgba(${R},${G},${B},0.78)`;
-        ctx.fillRect(c * 8, r * 8, 8, 8);
-      }
-    }
-  }
-
-  // Grid lines every 16m
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-  ctx.lineWidth = 1;
-  for (let g = 0; g <= 512; g += 128) {
-    ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 512); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(512, g); ctx.stroke();
-  }
-
-  // 2. Draw candidate trajectories
-  const scores = s.pred_scores;
-  const maxS = Math.max(...scores);
-  if (showAllTraj) {
-    for (let k = 0; k < DATA.vocab.length; k++) {
-      if (k === s.best_k || k === hoverK) continue;
-      const ratio = scores[k] / Math.max(1e-6, maxS);
-      ctx.strokeStyle = ratio > 0.8 ? 'rgba(56, 189, 248, 0.38)' : 'rgba(148, 163, 184, 0.16)';
-      ctx.lineWidth = ratio > 0.8 ? 1.5 : 1;
-      drawOneTraj(ctx, DATA.vocab[k]);
-    }
-  }
-
-  // Hover trajectory
-  if (hoverK >= 0 && hoverK !== s.best_k) {
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 3;
-    drawOneTraj(ctx, DATA.vocab[hoverK]);
-  }
-
-  // Top-1 selected trajectory
-  ctx.strokeStyle = '#22c55e';
-  ctx.lineWidth = 4;
-  drawOneTraj(ctx, DATA.vocab[s.best_k]);
-
-  // Ego vehicle box at (0, 0)
-  const [ex, ey] = worldToCanvas(0, 0);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(ex - 8, ey - 16, 16, 32);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(ex - 8, ey - 16, 16, 32);
-}
-
-function drawOneTraj(ctx, traj) {
-  ctx.beginPath();
-  const [x0, y0] = worldToCanvas(0, 0);
-  ctx.moveTo(x0, y0);
-  for (let t = 0; t < traj.length; t++) {
-    const [cx, cy] = worldToCanvas(traj[t][0], traj[t][1]);
-    ctx.lineTo(cx, cy);
-  }
-  ctx.stroke();
-}
-
-function updateTrajInfo(k, isBest) {
-  const s = DATA.scenarios[curIdx];
-  const sub = s.pred_sub[k];
-  document.getElementById('trajInfo').innerHTML = `
-    <b>${isBest ? 'Top-1 选中轨迹' : '候选轨迹'} #${k}</b> · 综合风险得分: <b>${(s.pred_scores[k]*100).toFixed(1)}</b><br/>
-    预测子指标: NC=${sub[1].toFixed(2)} · DAC=${sub[2].toFixed(2)} · DDC=${sub[3].toFixed(2)} · EP=${sub[5].toFixed(2)} · TTC=${sub[6].toFixed(2)}
-  `;
-}
-
-document.getElementById('bevCanvas').addEventListener('mousemove', (e) => {
-  if (!DATA) return;
-  const rect = e.target.getBoundingClientRect();
-  const mx = ((e.clientX - rect.left) / rect.width) * 512;
-  const my = ((e.clientY - rect.top) / rect.height) * 512;
-  let bestDist = 1e9, bestIdx = -1;
-  DATA.vocab.forEach((traj, k) => {
-    const [cx, cy] = worldToCanvas(traj[7][0], traj[7][1]);
-    const d = Math.hypot(cx - mx, cy - my);
-    if (d < bestDist) { bestDist = d; bestIdx = k; }
-  });
-  if (bestDist < 28 && bestIdx !== hoverK) {
-    hoverK = bestIdx;
-    updateTrajInfo(hoverK, hoverK === DATA.scenarios[curIdx].best_k);
-    drawBEV();
-  }
-});
-
-if (DATA) {
-  initUI();
-} else {
-  fetch('./demo_data.json').then(r => r.json()).then(d => { DATA = d; initUI(); });
-}
-</script>
-</body>
-</html>
+<div id="filmstrip"></div>
+<div class="viewer">
+<section class="camera">
+<div class="viewTitle"><h3 data-zh="环视相机">Surround view</h3><span id="speed"></span></div>
+<div class="mainCam"><img id="large" width="512" height="256" alt=""><span id="camName"></span></div>
+<div id="cams"></div>
+<div id="details"></div>
+</section>
+<section class="plan">
+<div class="viewTitle"><h3 data-zh="鸟瞰地图">Bird’s-eye map</h3><div id="layer" class="seg"><button aria-pressed="true" data-zh="模型预测">Predicted</button><button aria-pressed="false" data-zh="标注地图">Reference</button></div></div>
+<div class="stage">
+<canvas id="bev" width="1152" height="1000" aria-label="Driving plan. Choose an alternative path by selecting it or using the rank controls below."></canvas>
+<div class="pillset"><button id="viewMode">2D</button><button id="zoom" aria-pressed="false"></button><button id="paths" aria-pressed="true"><svg><use href="#layers"/></svg><span data-zh="候选轨迹">Paths</span></button></div>
+<div class="legend"><span class="cyan" data-zh="模型选择">Selected</span><span class="pink" data-zh="对照轨迹">Alternative</span></div>
+</div>
+<div class="timebar"><button id="go" aria-label="Play"><svg><use href="#play"/></svg></button><input id="scrub" aria-label="Trajectory time" type="range" min="0" max="4000" value="0" step="1"><span id="elapsed">0.00 / 4 s</span><button id="rate">1×</button></div>
+</section>
+</div>
+<section class="compare"><div class="row"><div><h3 data-zh="比较两条轨迹">Compare two paths</h3><p data-zh="点选地图上的轨迹，或按模型排序切换对照轨迹。下方分数是模型预测值。">Pick a path on the map or move through the ranking. These scores are model estimates.</p></div>
+<div class="rank"><button id="less" aria-label="Previous rank"><svg><use href="#next"/></svg></button><span id="order"></span><button id="more" aria-label="Next rank"><svg><use href="#next"/></svg></button></div></div>
+<input id="slider" type="range" aria-label="Alternative path rank" min="2" max="128" value="2" step="1">
+<div class="key"><span id="chosen" class="cyan"></span><span id="comparePath" class="pink"></span></div>
+<div id="met"></div>
+</section>
+<p class="fine" data-zh="12 个示例按场景得分选取，覆盖较高、中等及较低分段。回放只展示规划轨迹，未进行实车测试。">These 12 examples were selected across high, medium and low scene scores. All plans were evaluated offline.</p>
+</div></section>
+<section id="results" class="wrap paper">
+<div class="eyebrow" data-zh="评测结果">Evaluation</div>
+<h2 data-zh="规划表现如何？">How do the <em>plans score?</em></h2>
+<p class="lead" data-zh="切换测试集，查看逐场景分数的均值及各项指标。每个场景权重相同。">Switch between evaluation sets to see the mean score and its components. Each scene has equal weight.</p>
+<div id="splits" class="seg"><button aria-pressed="true" data-zh="NavHard 测试集">NavHard test</button><button aria-pressed="false" data-zh="预热集">Warmup</button></div>
+<div class="bench"><div class="overall"><div id="set"></div><strong id="score"></strong><div id="count"></div><p id="basis"></p></div><div id="bars"></div></div>
+</section>
+<section id="notes" class="wrap paper">
+<div class="eyebrow" data-zh="研究说明">Study notes</div>
+<h2 data-zh="如何解读这些结果">Reading the results</h2>
+<details open><summary data-zh="车辆如何选择轨迹？">How does the planner choose a path?</summary><p data-zh="有相机输入时，系统将四路图像投影到同一张鸟瞰地图。它为 128 条候选轨迹分别预测行驶进度、道路合规性和碰撞风险等指标，并选择综合分数最高的一条。无相机场景使用自车运动信息单独评分。">When images are available, the planner projects four views onto a shared bird’s-eye map. It scores 128 paths for progress, road compliance, collision risk and other criteria, then selects the highest-ranked path. Scenes without cameras use a separate vehicle-motion scorer.</p></details>
+<details><summary data-zh="相机画面和动态轨迹来自哪里？">What is recorded and what is animated?</summary><p data-zh="相机画面来自仓库中导出的 NavHard 测试场景。动画在每隔半秒的八个轨迹点之间插值。青色是模型选择，粉色是备选方案。切换标注地图只改变底图，标注地图不代表真实行驶轨迹。">The camera snapshots come from the project’s NavHard test export. Playback interpolates eight planned poses at half-second intervals. Cyan marks the selected plan and pink a competing plan. The reference layer shows map labels, not a recorded vehicle trajectory.</p></details>
+<details><summary data-zh="为什么有时轨迹超出了底图？">Why can a path extend beyond the map?</summary><p data-zh="地图覆盖前方 48 米、后方 16 米，左右各 32 米。部分轨迹延伸到前方 60 米。超出地图的区域不显示道路预测。">The map covers 48 metres ahead, 16 behind and 32 to either side. Some paths reach 60 metres ahead. The area beyond the grid has no road prediction.</p></details>
+<details><summary data-zh="如何理解测试分数？">What does the test score represent?</summary><p data-zh="本页取仓库中最终模型的逐场景 PDM 分数均值并乘以 100。两个测试集独立统计。场景评分来自离线评测，不能据此推断公开榜单排名或实车安全性。">Each result is the mean of the final ensemble’s per-scene PDM scores multiplied by 100. The two sets are reported separately. Offline scores do not establish a public leaderboard rank or real-world driving safety.</p></details>
+<div class="sources"><a href="https://github.com/xspsych/JEPA/blob/main/REPORT.md" data-zh="技术报告">Technical report</a><a href="https://github.com/xspsych/JEPA/blob/main/results/eval_final_ens_test.csv" data-zh="测试集明细">Test scores</a><a href="https://github.com/xspsych/JEPA/blob/main/results/eval_final_ens_warmup.csv" data-zh="预热集明细">Warmup scores</a></div>
+</section></main>
+<footer><div class="wrap"><a href="#overview"><img src="assets/header.svg" width="172" height="25" alt="Hydra-BEV-JEPA"></a><span data-zh="自动驾驶研究">Autonomous driving research</span><a href="#overview" data-zh="回到顶部">Back to top</a></div></footer>
+</body></html>
