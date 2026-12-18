@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hydra-BEV-JEPA · Autonomous driving research</title>
+<meta name="description" content="Explore four camera views, bird’s-eye maps and 128 candidate paths on a continuous drive through Pittsburgh. Inspect results from the Hydra-BEV-JEPA planner.">
+<meta property="og:image" content="https://xspsych.github.io/JEPA/assets/hydra.png">
+<meta property="og:title" content="Hydra-BEV-JEPA · Vision-based driving">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/outfit.woff2" as="font" crossorigin>
+<link rel="stylesheet" href="site.css?v=q12-1">
+<script src="drive-data.js?v=q12-1" defer></script>
+<script src="site.js?v=q12-1" defer></script>
+</head>
+<body id="overview">
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4.4a1 1 0 0 1 1.5-.86l13 7.6a1 1 0 0 1 0 1.72l-13 7.6A1 1 0 0 1 6 19.6z" stroke="none" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></symbol>
+<symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.59.1.8-.25.8-.57v-2.26c-3.26.7-3.95-1.38-3.95-1.38-.53-1.36-1.3-1.72-1.3-1.72-1.06-.73.09-.71.09-.71 1.18.08 1.8 1.21 1.8 1.21 1.04 1.79 2.74 1.27 3.41.97.1-.76.41-1.27.74-1.56-2.6-.3-5.34-1.3-5.34-5.8 0-1.28.46-2.33 1.21-3.15-.12-.3-.52-1.49.12-3.1 0 0 .99-.32 3.22 1.2a11.17 11.17 0 0 1 5.87 0c2.24-1.52 3.22-1.2 3.22-1.2.64 1.61.24 2.8.12 3.1.75.82 1.21 1.87 1.21 3.15 0 4.51-2.75 5.49-5.36 5.79.42.36.8 1.07.8 2.16v3.3c0 .33.21.68.81.57A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></symbol>
+</defs></svg>
+<header><div class="bar wrap">
+ <a href="#overview"><img src="assets/header.svg" width="178" height="26" alt="Hydra-BEV-JEPA"></a>
+ <nav id="nav"><a href="#overview" data-zh="概览">Overview</a><a href="#demo" data-zh="驾驶演示">Driving demo</a><a href="#results" data-zh="评测结果">Results</a><a href="#notes" data-zh="研究说明">Study notes</a></nav>
+ <div class="tools"><button id="lang"><svg><use href="#globe"/></svg><span>中文</span></button>
+ <a class="github" href="https://github.com/xspsych/JEPA" target="_blank" rel="noopener"><svg><use href="#git"/></svg>GitHub</a>
+ <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg><path d="M3 7h18M3 16h18"/></svg></button></div>
+</div><div id="scrollbar"></div></header>
+<main>
+<section class="hero">
+<h1><img src="assets/wordmark.svg" width="692" height="101" alt="Hydra-BEV-JEPA"><span data-zh="面向自动驾驶的视觉轨迹规划">Vision-based planning for autonomous driving</span></h1>
+<p data-zh="四路相机，128 条候选轨迹。车辆接下来的四秒该怎么走？">Four camera views. 128 possible paths. Where should the car go in the next four seconds?</p>
+<div class="actions"><a class="primary" href="#demo"><svg><use href="#play"/></svg><span data-zh="体验驾驶演示">Explore demo</span></a><a href="#results"><svg><use href="#chart"/></svg><span data-zh="查看结果">View results</span></a></div>
+<a class="panorama" href="#demo" aria-label="Explore the planning demo"><img src="assets/hydra.png" width="2172" height="724" alt="Concept illustration of a blue car with possible future trajectories on a city street" fetchpriority="high"></a>
+</section>
+<section class="stats wrap" aria-label="Planner at a glance">
+<div><b>4</b><span data-zh="环视相机">Camera views</span></div>
+<div><b>128</b><span data-zh="候选轨迹">Candidate paths</span></div>
+<div><b>4 s</b><span data-zh="规划时域">Planning horizon</span></div>
+<div><b>65.42</b><span data-zh="NavHard 本地测试均分">NavHard test score</span></div>
+</section>
+<section id="demo" class="dark"><div class="wrap">
+<div class="eyebrow" data-zh="驾驶演示">Driving demo</div>
+<h2 data-zh="四路环视与轨迹规划">From cameras to <em>trajectories</em></h2>
+<p class="lead" data-zh="跟随车辆穿过铁路桥，驶入匹兹堡的弯道。四路实拍每半秒同步更新一次，鸟瞰图展示模型在这一刻预测的未来四秒路线。">Follow a drive beneath the railway bridge in Pittsburgh. Every half second, four camera views update together and the planner predicts the next four seconds.</p>
+<div class="provenance"><span data-zh="匹兹堡 · Hazelwood 实拍">Hazelwood, Pittsburgh · Recorded drive</span><span>24 s</span><span>2 Hz</span><a class="switchDemo" href="./#demo" data-zh="返回新加坡实拍 →">Singapore drive →</a></div>
+<div class="viewer">
+<section class="camera">
+<div class="viewTitle"><h3 data-zh="环视相机">Surround view</h3><span id="speed"></span></div>
+<div class="mainCam"><canvas id="moving" width="512" height="256" role="img"></canvas><span id="camName"></span><button id="mediaState" disabled></button></div>
+<div id="cams"></div>
+<div id="details"></div>
+</section>
+<section class="plan">
+<div class="viewTitle"><h3 data-zh="鸟瞰地图">Bird’s-eye map</h3><div id="layer" class="seg"><button aria-pressed="true" data-zh="预测">Plans</button><button aria-pressed="false" data-zh="对照实测">+ Recorded</button></div></div>
+<div class="stage">
+<canvas id="bev" width="1152" height="1000" aria-label="Driving plan. Choose an alternative path by selecting it or using the rank controls below."></canvas>
+<div class="pillset"><button id="viewMode">2D</button><button id="zoom" aria-pressed="false"></button><button id="paths" aria-pressed="true"><svg><use href="#layers"/></svg><span data-zh="候选轨迹">Paths</span></button></div>
+<div class="legend"><span class="cyan" data-zh="首选">Top-1</span><span class="pink" data-zh="备选">Alt</span><span id="historyKey" data-zh="历史">Past</span><span id="executionKey" data-zh="实测">Recorded</span></div>
+</div>
+</section></div>
+<div class="transport">
+<div class="phase"><div class="seg"><button id="replay" data-zh="从头播放">Restart</button></div><span id="context"></span><a class="downloadDrive" href="replay/Hydra-BEV-JEPA-Hazelwood-24s.mp4" download data-zh="下载 MP4 ↓">Download MP4 ↓</a></div>
+<div class="timebar"><button id="go" aria-label="Play"><svg><use href="#play"/></svg></button>
+<button id="stepBack" aria-label="Previous camera frame" title="Previous frame"><svg viewBox="0 0 24 24"><path d="M6 5v14m12-14L9 12l9 7Z"/></svg></button><button id="stepAhead" aria-label="Next camera frame" title="Next frame"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7Z"/></svg></button>
+<div class="rail"><div class="ticks"><span>0 s</span><span>12 s</span><span>24 s</span></div>
+<input id="scrub" aria-label="Synchronized replay time" type="range" min="0" max="24000.646" value="0" step="0.001"></div>
+<span id="elapsed">0 s</span><button id="rate">1×</button></div>
+</div>
+<section class="compare"><div class="row"><div><h3 data-zh="比较两条轨迹">Compare two paths</h3><p data-zh="点选地图上的轨迹，或按模型排序切换对照轨迹。下方分数是模型预测值。">Pick a path on the map or move through the ranking. These scores are model estimates.</p></div>
+<div class="rank"><button id="less" aria-label="Previous rank"><svg><use href="#next"/></svg></button><span id="order"></span><button id="more" aria-label="Next rank"><svg><use href="#next"/></svg></button></div></div>
+<input id="slider" type="range" aria-label="Alternative path rank" min="2" max="128" value="2" step="1">
+<div class="key"><span id="chosen" class="cyan"></span><span id="comparePath" class="pink"></span></div>
+<div id="met"></div>
+</section>
+<p class="fine" data-zh="青色是模型首选，粉色为备选，绿色为车辆随后实际驶过的路线。实测轨迹仅作事后对照。此片段单独推理，不计入下方评测。">Cyan shows the selected plan, pink an alternative and green the vehicle’s subsequent recorded path. The recorded path is used only for comparison. This separate replay does not contribute to the scores below.</p>
+</div></section>
+<section id="results" class="wrap paper">
+<div class="eyebrow" data-zh="评测结果">Evaluation</div>
+<h2 data-zh="规划表现如何？">How do the <em>plans score?</em></h2>
+<p class="lead" data-zh="按场景等权统计。预热集与训练、验证目标重叠，仅供开发回放。">Each scene has equal weight. Warmup overlaps training and validation and is shown for development only.</p>
+<div id="splits" class="seg"><button aria-pressed="true" data-zh="NavHard 测试集">NavHard test</button><button aria-pressed="false" data-zh="预热集">Warmup</button></div>
+<div class="bench"><div class="overall"><div id="set"></div><strong id="score"></strong><div id="count"></div><p id="basis"></p></div><div id="bars"></div></div>
+</section>
+<section id="notes" class="wrap paper">
+<div class="eyebrow" data-zh="研究说明">Study notes</div>
+<h2 data-zh="如何解读这些结果">Reading the results</h2>
+<details open><summary data-zh="车辆如何选择轨迹？">How does the planner choose a path?</summary><p data-zh="有相机输入时，系统将四路图像投影到同一张鸟瞰地图。它为 128 条候选轨迹分别预测行驶进度、道路合规性和碰撞风险等指标，并选择综合分数最高的一条。无相机场景使用自车运动信息单独评分。">When images are available, the planner projects four views onto a shared bird’s-eye map. It scores 128 paths for progress, road compliance, collision risk and other criteria, then selects the highest-ranked path. Scenes without cameras use a separate vehicle-motion scorer.</p></details>
+<details><summary data-zh="画面和规划如何对齐？">How do the cameras and plans stay in sync?</summary><p data-zh="这段 OpenScene v1.1 测试日志包含 48 个连续时刻。每次推理均使用当前的四路画面、上一帧前视图和完整的历史车辆状态。鸟瞰图和八个间隔半秒的预测点按当前车身坐标显示。绿色轨迹从后续定位数据转换到同一坐标系。">The clip uses 48 consecutive timestamps from one OpenScene v1.1 test log. Each inference uses the current four views, the previous front view and a full history of vehicle states. The BEV and eight half-second waypoints share the current ego frame with the recorded positions shown in green.</p></details>
+<details><summary data-zh="为什么有时轨迹超出了底图？">Why can a path extend beyond the map?</summary><p data-zh="地图覆盖前方 48 米、后方 16 米，左右各 32 米。部分轨迹延伸到前方 60 米。超出地图的区域不显示道路预测。">The map covers 48 metres ahead, 16 behind and 32 to either side. Some paths reach 60 metres ahead. The area beyond the grid has no road prediction.</p></details>
+<details><summary data-zh="如何理解测试分数？">What does the test score represent?</summary><p data-zh="本页取仓库中最终模型的逐场景 PDM 分数均值并乘以 100。预热集的 220 个场景中，198 个与训练目标重合，22 个与验证目标重合。场景评分来自离线评测，不能据此推断公开榜单排名或实车安全性。">Each result is the mean of the final ensemble’s per-scene PDM scores multiplied by 100. Of the 220 warmup scenes, 198 appear in training targets and 22 in validation targets. Offline scores do not establish a public leaderboard rank or real-world driving safety.</p></details>
+<p class="fine">Camera replay adapted from <a href="https://huggingface.co/datasets/OpenDriveLab/OpenScene">OpenScene v1.1</a> (OpenDriveLab) and <a href="https://www.nuplan.org/">nuPlan</a> (Motional). Resized and synchronized with model outputs for research. <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> · <a href="https://www.nuplan.org/license/">nuPlan terms</a>.</p>
+<div class="sources"><a href="https://github.com/xspsych/JEPA/blob/main/REPORT.md" data-zh="技术报告">Technical report</a><a href="https://github.com/xspsych/JEPA/blob/main/results/eval_final_ens_test.csv" data-zh="测试集明细">Test scores</a><a href="https://github.com/xspsych/JEPA/blob/main/results/eval_final_ens_warmup.csv" data-zh="预热集明细">Warmup scores</a></div>
+</section></main>
+<footer><div class="wrap"><a href="#overview"><img src="assets/header.svg" width="172" height="25" alt="Hydra-BEV-JEPA"></a><span data-zh="自动驾驶研究">Autonomous driving research</span><a href="#overview" data-zh="回到顶部">Back to top</a></div></footer>
+</body></html>

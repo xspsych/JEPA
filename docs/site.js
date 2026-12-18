@@ -5,7 +5,8 @@ const original=all('[data-zh]').map(e=>[e,e.innerHTML]);
 let zh=false;try{zh=localStorage.getItem('hydra-lang')==='zh'}catch{}
 const L=(a,b)=>zh?b:a, pad=n=>String(n).padStart(2,'0');
 const names=[['Open boulevard','城市直道'],['Approaching bus','对向巴士'],['Passing the coach','巴士交会'],['Covered pickup lane','有顶棚的接客区'],['Approach to the crossing','驶向路口'],['Park entrance','公园入口'],['Riverside crossing','滨河路口'],['Downtown corner','市区街角'],['Turning at a junction','交叉路口转向'],['Steel bridge','钢架桥面'],['Curbside traffic','路边车流'],['Road bend','道路弯道']];
-const cams=[['Front','前视'],['Left','左视'],['Right','右视'],['Rear','后视']],keys=['CAM_F0','CAM_L0','CAM_R0','CAM_B0'];
+const queen=!!data.queenstown;
+const cams=queen?[['Front','前视'],['Front left','左前'],['Front right','右前'],['Rear','后视']]:[['Front','前视'],['Left','左视'],['Right','右视'],['Rear','后视']],keys=queen?['F','FL','FR','B']:['CAM_F0','CAM_L0','CAM_R0','CAM_B0'];
 const real=!!data.frames;
 const s=real?[data]:data.scenarios,vocab=data.vocab.map(a=>[[0,0,0],...a]),colors=['#63e4fb','#ff96c3'];
 let index=real?0:7,camera=0,layer=real?1:0,three=true,paths=!real,rank=2,order=[],clock=0,rate=1,last=0,inside=false,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,split=0;
@@ -39,14 +40,14 @@ let pending=0,decoded=new Map(),decoding=false,driveVideo=null;
 const duration=real?data.duration/1000:4000;
 function driveUI(){
  const f=current();
- $('mediaState').textContent=status==='loading'?L('Loading…','加载中…'):status==='error'?L('Retry video','重试视频'):pad(frame+1)+' / '+data.frames.length+' · '+(f.us/1e6).toFixed(2)+' s';
+ $('mediaState').textContent=status==='loading'?L('Loading…','加载中…'):status==='error'?L('Retry video','重试视频'):pad(frame+1)+' / '+data.frames.length+(queen?'':' · '+(f.us/1e6).toFixed(2)+' s');
  $('mediaState').disabled=status!=='error';
  $('context').textContent=status==='error'?L('Video unavailable. Tap retry.','视频不可用，请点击重试。'):L('4 s rolling forecast','滚动预测未来 4 秒');
  $('scrub').setAttribute('aria-valuetext',(clock/1000).toFixed(2)+' s');
  $('stepBack').disabled=status!=='ready'||frame===0;
  $('stepAhead').disabled=status!=='ready'||frame===data.frames.length-1;
  $('go').disabled=$('scrub').disabled=$('replay').disabled=status!=='ready';
- $('executionKey').hidden=!layer;
+ $('executionKey').hidden=!layer||f.observed.length<2;
  $('historyKey').hidden=true;
  $('elapsed').textContent=(clock/1000).toFixed(2)+' s';$('scrub').value=clock;
 }
@@ -70,7 +71,7 @@ async function loadDrive(){
 function bufferDrive(){
  const v=driveVideo;
  if(decoding||!v||v.readyState<2||status==='error')return;
- const wanted=Array.from({length:7},(_,i)=>(pending+i)%data.frames.length);
+ const wanted=Array.from({length:queen?15:7},(_,i)=>(pending+i)%data.frames.length);
  const n=wanted.find(i=>!decoded.has(i));
  if(n===undefined)return;
  decoding=true;
@@ -88,7 +89,7 @@ function presentDrive(){
  frame=pending;status='ready';images={[frame]:decoded.get(frame)};
  for(const [i,pic] of decoded){
   const offset=(i-frame+data.frames.length)%data.frames.length;
-  if(offset>6&&offset<data.frames.length-2){decoded.delete(i);pic.width=0}
+  if(offset>(queen?14:6)&&offset<data.frames.length-2){decoded.delete(i);pic.width=0}
  }
  showFrame();sync()
 }
@@ -191,7 +192,7 @@ $('stepAhead').onclick=()=>stepFrame(1);
 $('mediaState').onclick=()=>{if(real){loadDrive();return}status='loading';statusUI();loadVideo()};
 function selectCamera(k){
  camera=k;pressed('#cams',k);cropViews();
- $('moving').setAttribute('aria-label',(real?'Hazelwood':L(...names[index]))+' · '+L(...cams[k]));
+ $('moving').setAttribute('aria-label',(real?(queen?'Queenstown':'Hazelwood'):L(...names[index]))+' · '+L(...cams[k]));
  $('camName').textContent=L(...cams[k])+'   /   '+keys[k]
 }
 function scenes(){
@@ -204,6 +205,7 @@ function showFrame(){
  order.unshift(best());
  $('speed').textContent=q.speed_mps.toFixed(2)+' m/s';
  const metrics=[[L('Command','指令'),zh?({Straight:'直行',Left:'左转',Right:'右转',Unknown:'未知'})[q.command]:q.command],['Top-1','#'+best()],[L('Scene score','场景得分'),q.epdms==null?'—':(q.epdms*100).toFixed(2)]];
+ if(queen)metrics[0]=[L('Time','采集时刻'),(q.us/1e6).toFixed(2)+' s'];
  if(real)metrics[2]=[L('Horizon','预测时长'),'4 s'];
  $('details').innerHTML=metrics.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
  $('layer').children[1].disabled=!real&&!q.bev_gt;
@@ -250,12 +252,12 @@ function paintMap(){
  const rect=cv.getBoundingClientRect();if(!rect.width||!order.length)return;
  W=rect.width;H=rect.height;
  const ratio=Math.min(2,devicePixelRatio||1);
- for(const can of [cv,background]){can.width=Math.round(W*ratio);can.height=Math.round(H*ratio);can.getContext('2d').setTransform(can.width/W,0,0,can.height/H,0,0)}
+ for(const can of [cv,background]){if(can.width!==Math.round(W*ratio)||can.height!==Math.round(H*ratio)){can.width=Math.round(W*ratio);can.height=Math.round(H*ratio)}can.getContext('2d').setTransform(can.width/W,0,0,can.height/H,0,0)}
  $('viewMode').textContent=three?'2D':'3D';$('viewMode').setAttribute('aria-label',L('Switch to ','切换到 ')+$('viewMode').textContent);
  const grid=current()[layer&&current().bev_gt?'bev_gt':'bev_pred'], h=H*.82;
- const far=!zoom?62:Math.max(7,vocab[alt()][8][0]+2,vocab[best()][8][0]+2);
+ const far=queen?(zoom?62:37):!zoom?62:Math.max(7,vocab[alt()][8][0]+2,vocab[best()][8][0]+2);
  $('zoom').setAttribute('aria-pressed',zoom);
- $('zoom').setAttribute('aria-label',zoom?L('Show full map','显示全图'):L('Focus on compared paths','聚焦对比轨迹'));
+ $('zoom').setAttribute('aria-label',(queen?!zoom:zoom)?L('Show full map','显示全图'):L('Focus on compared paths','聚焦对比轨迹'));
  $('zoom').innerHTML='<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6'+(zoom?'':'M10 7v6')+'"/></svg>';
  const eye=three?Math.max(24,far*.61):1e8,scale=h*.73*(1+far/eye)/far,sy=three?.61:1;
  project=(x,y,z=0)=>{
@@ -374,7 +376,13 @@ function tick(now){
  if(!inside||document.hidden||!running||status!=='ready'){last=0;return}
  const dt=last?Math.min(now-last,150):0;last=now;
  if(real){
-  if(pending===frame)seekDrive((clock+dt*rate)%duration);
+  if(pending===frame){
+   const target=(clock+dt*rate)%duration;
+   // Preserve intermediate groups on slower displays at normal speed.
+   const next=(frame+1)%data.frames.length;
+   const limited=rate<=1&&frame+2<data.frames.length&&target>=at(frame+2);
+   seekDrive(limited?at(next):target)
+  }
   if(!req)req=requestAnimationFrame(tick);
   return
  }
@@ -398,10 +406,10 @@ document.addEventListener('visibilitychange',sync);
 new ResizeObserver(()=>{paintMap();draw()}).observe(cv);
 function results(){
  const m=split?data.warmup:data.test;
- $('set').textContent=split?L('Warmup','预热集'):L('NavHard test','NavHard 测试集');
+ $('set').textContent=split?L('Warmup replay','预热集回放'):L('NavHard test','NavHard 测试集');
  $('score').textContent=m.epdms.toFixed(2);
  $('count').textContent=m.n+L(' scenes',' 个场景');
- $('basis').textContent=L('Mean scene score out of 100. Component scores range from 0 to 1.','场景均分以 100 分计，各分项取值范围为 0 到 1。');
+ $('basis').textContent=split?L('Development replay only. 198 training and 22 validation scenes.','仅作开发回放。含训练场景 198 个、验证场景 22 个。'):L('Mean scene score out of 100. Component scores range from 0 to 1.','场景均分以 100 分计，各分项取值范围为 0 到 1。');
  $('bars').innerHTML=[['nc','No at-fault collision','无主责碰撞'],['dac','Drivable area compliance','可行驶区域合规性'],['ddc','Direction compliance','行驶方向合规性'],['tlc','Traffic light compliance','信号灯合规性'],['ep','Ego progress','自车行驶进度'],['ttc','Time-to-collision margin','碰撞时间裕度'],['hc','History comfort','历史舒适性']].map(([k,a,b])=>'<div class="metric"><span>'+L(a,b)+'</span><div class="track"><i style="width:'+m[k]*100+'%"></i></div><b>'+m[k].toFixed(3)+'</b></div>').join('')
 }
 swap('splits',n=>{split=n;results()});

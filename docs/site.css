@@ -68,3 +68,10 @@ body.drive #elapsed{font-variant-numeric:tabular-nums}
 .downloadDrive{font-size:14px;color:#d8d3ff;padding:6px 0}
 .downloadDrive:hover{text-decoration:underline}
 @media(max-width:500px){.downloadDrive{font-size:13px}body.drive #context{font-size:12px}}
+
+#cams button span{white-space:nowrap}
+@media(max-width:520px){#cams button span{font-size:11px}#details b{font-variant-numeric:tabular-nums}}
+
+.queenstown .mainCam canvas,.queenstown #cams canvas{aspect-ratio:16/9;object-fit:fill}
+.queenstown .mainCam canvas{height:auto}
+.queenstown #details b,.queenstown #speed,.queenstown #mediaState{font-variant-numeric:tabular-nums}
