@@ -54,3 +54,17 @@ h3{font-size:24px;letter-spacing:-.02em;font-weight:530}.mainCam{position:relati
  .legend span:before{width:11px;margin-right:4px}
  #elapsed{min-width:54px}.provenance{font-size:13px}
 }
+
+.switchDemo{color:#c4b9ff;margin-left:auto;text-decoration:underline;text-underline-offset:4px}
+.provenance{margin-bottom:24px}
+[hidden]{display:none!important}
+#notes .fine a{text-decoration:underline}
+body.drive .ticks span:nth-child(2){left:50%}
+body.drive #replay{color:#f4f6ff}
+body.drive #context{color:#90e5fd}
+body.drive #elapsed{font-variant-numeric:tabular-nums}
+@media(max-width:680px){.switchDemo{margin-left:0}}
+
+.downloadDrive{font-size:14px;color:#d8d3ff;padding:6px 0}
+.downloadDrive:hover{text-decoration:underline}
+@media(max-width:500px){.downloadDrive{font-size:13px}body.drive #context{font-size:12px}}

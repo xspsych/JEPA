@@ -6,15 +6,16 @@ let zh=false;try{zh=localStorage.getItem('hydra-lang')==='zh'}catch{}
 const L=(a,b)=>zh?b:a, pad=n=>String(n).padStart(2,'0');
 const names=[['Open boulevard','城市直道'],['Approaching bus','对向巴士'],['Passing the coach','巴士交会'],['Covered pickup lane','有顶棚的接客区'],['Approach to the crossing','驶向路口'],['Park entrance','公园入口'],['Riverside crossing','滨河路口'],['Downtown corner','市区街角'],['Turning at a junction','交叉路口转向'],['Steel bridge','钢架桥面'],['Curbside traffic','路边车流'],['Road bend','道路弯道']];
 const cams=[['Front','前视'],['Left','左视'],['Right','右视'],['Rear','后视']],keys=['CAM_F0','CAM_L0','CAM_R0','CAM_B0'];
-const s=data.scenarios,vocab=data.vocab.map(a=>[[0,0,0],...a]),colors=['#63e4fb','#ff96c3'];
-let index=7,camera=0,layer=0,three=true,paths=true,rank=2,order=[],clock=0,rate=1,last=0,inside=false,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,split=0;
+const real=!!data.frames;
+const s=real?[data]:data.scenarios,vocab=data.vocab.map(a=>[[0,0,0],...a]),colors=['#63e4fb','#ff96c3'];
+let index=real?0:7,camera=0,layer=real?1:0,three=true,paths=!real,rank=2,order=[],clock=0,rate=1,last=0,inside=false,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,split=0;
 const url=new URL(location.href),sceneId=Number(url.searchParams.get('scene'));
 if(Number.isInteger(sceneId)&&sceneId>=1&&sceneId<=s.length)index=sceneId-1;
 // Decode the five independent frames of a timestamped MP4 once per scene.
 // Each mosaic, BEV raster and ranking is presented in the same animation frame.
 let frame=0,images=null,controller=null,status='loading';
 const scene=()=>s[index],current=()=>scene().frames[frame],alt=()=>order[rank-1],best=()=>current().best_k;
-const start=()=>-scene().frames[4].us/1000,at=i=>(scene().frames[i].us-scene().frames[4].us)/1000;
+const start=()=>-scene().frames[4].us/1000,at=i=>real?scene().frames[i].us/1000:(scene().frames[i].us-scene().frames[4].us)/1000;
 const cv=$('bev'),g=cv.getContext('2d'),background=document.createElement('canvas'),ctx=background.getContext('2d');
 let W=0,H=0,project,footprint,segments=[],zoom=false;
 const pressed=(q,i)=>all(q+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
@@ -32,7 +33,94 @@ function scroll(){
  all('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active))
 }
 window.addEventListener('scroll',scroll,{passive:true});scroll();
+// One MP4 sample holds the four cameras at one log timestamp.
+// Cache a short run of frames, and commit a complete mosaic and its plan together.
+let pending=0,decoded=new Map(),decoding=false,driveVideo=null;
+const duration=real?data.duration/1000:4000;
+function driveUI(){
+ const f=current();
+ $('mediaState').textContent=status==='loading'?L('Loading…','加载中…'):status==='error'?L('Retry video','重试视频'):pad(frame+1)+' / '+data.frames.length+' · '+(f.us/1e6).toFixed(2)+' s';
+ $('mediaState').disabled=status!=='error';
+ $('context').textContent=status==='error'?L('Video unavailable. Tap retry.','视频不可用，请点击重试。'):L('4 s rolling forecast','滚动预测未来 4 秒');
+ $('scrub').setAttribute('aria-valuetext',(clock/1000).toFixed(2)+' s');
+ $('stepBack').disabled=status!=='ready'||frame===0;
+ $('stepAhead').disabled=status!=='ready'||frame===data.frames.length-1;
+ $('go').disabled=$('scrub').disabled=$('replay').disabled=status!=='ready';
+ $('executionKey').hidden=!layer;
+ $('historyKey').hidden=true;
+ $('elapsed').textContent=(clock/1000).toFixed(2)+' s';$('scrub').value=clock;
+}
+async function loadDrive(){
+ if(driveVideo?.src)URL.revokeObjectURL(driveVideo.src);
+ status='loading';driveUI();
+ const v=driveVideo=document.createElement('video');
+ v.preload='auto';v.muted=true;v.playsInline=true;
+ v.onerror=()=>{if(v===driveVideo){status='error';decoding=false;driveUI()}};
+ v.onloadeddata=()=>{
+  if(v!==driveVideo)return;
+  if(v.videoWidth!==1024||v.videoHeight!==512||Math.abs(v.duration*1000-duration)>5){v.onerror();return}
+  bufferDrive()
+ };
+ try{
+  const response=await fetch(data.src);
+  if(!response.ok)throw Error('Drive missing');
+  v.src=URL.createObjectURL(await response.blob());v.load()
+ }catch{v.onerror()}
+}
+function bufferDrive(){
+ const v=driveVideo;
+ if(decoding||!v||v.readyState<2||status==='error')return;
+ const wanted=Array.from({length:7},(_,i)=>(pending+i)%data.frames.length);
+ const n=wanted.find(i=>!decoded.has(i));
+ if(n===undefined)return;
+ decoding=true;
+ v.onseeked=()=>{
+  if(v!==driveVideo)return;
+  const pic=document.createElement('canvas');pic.width=1024;pic.height=512;
+  pic.getContext('2d').drawImage(v,0,0);
+  decoded.set(n,pic);decoding=false;
+  if(decoded.has(pending)&&(!images||pending!==frame))presentDrive();
+  bufferDrive()
+ };
+ v.currentTime=at(n)/1000+.03
+}
+function presentDrive(){
+ frame=pending;status='ready';images={[frame]:decoded.get(frame)};
+ for(const [i,pic] of decoded){
+  const offset=(i-frame+data.frames.length)%data.frames.length;
+  if(offset>6&&offset<data.frames.length-2){decoded.delete(i);pic.width=0}
+ }
+ showFrame();sync()
+}
+function seekDrive(ms){
+ clock=Math.max(0,Math.min(duration,ms));
+ let n=data.frames.length-1;while(n>0&&at(n)>clock+.0001)n--;
+ pending=n;
+ if(n!==frame&&decoded.has(n))presentDrive();
+ else if(n===frame){$('elapsed').textContent=(clock/1000).toFixed(2)+' s';$('scrub').value=clock}
+ bufferDrive()
+}
+function drawDrive(){
+ const q=current();
+ for(const [k,col,isBest] of [[alt(),colors[1],false],[best(),colors[0],true]]){
+  const points=vocab[k].map(([x,y])=>project(x,y));
+  g.setLineDash(isBest?[]:[5,5]);g.shadowColor=col;g.shadowBlur=isBest?9:0;
+  line(g,points,col,isBest?3.6:2);g.setLineDash([]);g.shadowBlur=0;
+  for(const p of points.slice(1))dot(g,...p,isBest?3.2:2.1,col);
+  dot(g,...points[8],isBest?5:3,col)
+ }
+ if(layer){
+  const p=q.observed.map(v=>project(...v));
+  g.setLineDash([3,5]);line(g,p,'#97fbba',2.4);g.setLineDash([]);
+  for(const [x,y] of p.slice(1)){g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.strokeStyle='#97fbba';g.lineWidth=1.8;g.stroke()}
+ }
+ car();
+ $('bev').dataset.frame=frame;$('bev').dataset.scene=index;
+ driveUI()
+}
+
 function statusUI(){
+ if(real)return driveUI();
  const short=frame<3;
  $('mediaState').textContent=status==='loading'?L('Loading…','加载中…'):status==='error'?L('Retry video','重试视频'):clock>0?L('Last frame · 0 s','末帧定格 · 0 秒'):L('Frame ','帧 ')+(frame+1)+' / 5 · '+(at(frame)/1000).toFixed(2)+' s';
  $('mediaState').disabled=status!=='error';
@@ -95,14 +183,15 @@ async function loadVideo(){
  }
 }
 function stepFrame(advance){
+ if(real){running=false;last=0;seekDrive(at(Math.max(0,Math.min(data.frames.length-1,frame+advance))));sync();return}
  running=false;last=hold=0;seek(at(clock>0?4:Math.min(4,Math.max(0,frame+advance))));sync()
 }
 $('stepBack').onclick=()=>stepFrame(-1);
 $('stepAhead').onclick=()=>stepFrame(1);
-$('mediaState').onclick=()=>{status='loading';statusUI();loadVideo()};
+$('mediaState').onclick=()=>{if(real){loadDrive();return}status='loading';statusUI();loadVideo()};
 function selectCamera(k){
  camera=k;pressed('#cams',k);cropViews();
- $('moving').setAttribute('aria-label',L(...names[index])+' · '+L(...cams[k]));
+ $('moving').setAttribute('aria-label',(real?'Hazelwood':L(...names[index]))+' · '+L(...cams[k]));
  $('camName').textContent=L(...cams[k])+'   /   '+keys[k]
 }
 function scenes(){
@@ -115,9 +204,10 @@ function showFrame(){
  order.unshift(best());
  $('speed').textContent=q.speed_mps.toFixed(2)+' m/s';
  const metrics=[[L('Command','指令'),zh?({Straight:'直行',Left:'左转',Right:'右转',Unknown:'未知'})[q.command]:q.command],['Top-1','#'+best()],[L('Scene score','场景得分'),q.epdms==null?'—':(q.epdms*100).toFixed(2)]];
+ if(real)metrics[2]=[L('Horizon','预测时长'),'4 s'];
  $('details').innerHTML=metrics.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
- $('layer').children[1].disabled=!q.bev_gt;
- pressed('#layer',layer&&q.bev_gt?1:0);
+ $('layer').children[1].disabled=!real&&!q.bev_gt;
+ pressed('#layer',layer&&(real||q.bev_gt)?1:0);
  cropViews();statusUI();updateRank(rank)
 }
 function selectScene(i,reset=true){
@@ -133,7 +223,7 @@ function selectScene(i,reset=true){
  showFrame();if(reset&&location.protocol!=='file:'){url.searchParams.set('scene',index+1);url.hash='demo';history.replaceState(null,'',url.pathname+url.search+url.hash)}
  sync()
 }
-$('prev').onclick=()=>selectScene(index-1);$('nextBtn').onclick=()=>selectScene(index+1);
+if(!real)$('prev').onclick=()=>selectScene(index-1);if(!real)$('nextBtn').onclick=()=>selectScene(index+1);
 function updateRank(r){
  rank=Math.max(2,Math.min(128,r));$('slider').value=rank;
  $('order').textContent=L('Rank ','排名 ')+rank+' / 128';
@@ -180,7 +270,7 @@ function paintMap(){
   let road=grid[0][r][c]/100,mid=grid[1][r][c]/100,obj=grid[2][r][c]/100;
   im.data.set([23+road*20+mid*128+obj*179,36+road*57+mid*71,62+road*87+mid*45,255],(r*64+c)*4)
  }
- tc.putImageData(im,0,0);ctx.imageSmoothingEnabled=!layer;
+ tc.putImageData(im,0,0);ctx.imageSmoothingEnabled=real||!layer;
  const sub=three?5:1;
  for(let r=0;r<64*sub;r++){
   let x=48-r/sub;if(x<=-eye*.85)break;
@@ -228,6 +318,7 @@ function car(){
 function draw(){
  if(!project)return;
  g.drawImage(background,0,0,W,H);
+ if(real)return drawDrive();
  const t=Math.max(clock,0)/500,i=Math.min(7,Math.floor(t)),m=t-i;
 
  [alt(),best()].forEach((k,j)=>{
@@ -273,6 +364,7 @@ cv.onclick=e=>{
 };
 let req=0,hold=0;
 function seek(ms){
+ if(real)return seekDrive(ms);
  clock=Math.max(start(),Math.min(4000,ms));
  let n=4;while(n>0&&at(n)>clock+.0001)n--;
  if(n!==frame){frame=n;showFrame()}else draw()
@@ -281,6 +373,11 @@ function tick(now){
  req=0;
  if(!inside||document.hidden||!running||status!=='ready'){last=0;return}
  const dt=last?Math.min(now-last,150):0;last=now;
+ if(real){
+  if(pending===frame)seekDrive((clock+dt*rate)%duration);
+  if(!req)req=requestAnimationFrame(tick);
+  return
+ }
  if(clock>=4000){hold+=dt;if(hold>850){hold=0;seek(start())}}
  else seek(clock+dt*rate);
  req=requestAnimationFrame(tick)
@@ -290,9 +387,9 @@ function sync(){
  if(!req)req=requestAnimationFrame(tick)
 }
 function jump(ms){running=true;hold=last=0;seek(ms);sync()}
-$('replay').onclick=()=>jump(start());
-$('forecast').onclick=()=>jump(0);
-$('go').onclick=()=>{running=!running;if(running&&clock>=4000)seek(start());hold=last=0;sync()};
+$('replay').onclick=()=>jump(real?0:start());
+if(!real)$('forecast').onclick=()=>jump(0);
+$('go').onclick=()=>{running=!running;if(running&&clock>=duration)seek(real?0:start());hold=last=0;sync()};
 $('scrub').oninput=e=>{running=false;hold=last=0;seek(+e.target.value);sync()};
 $('rate').onclick=()=>{rate=rate===1?.5:rate===.5?2:1;$('rate').textContent=rate+'×'};
 
@@ -312,7 +409,14 @@ function localize(){
  document.documentElement.lang=zh?'zh':'en';
  original.forEach(([e,a])=>{e.innerHTML=zh?e.dataset.zh:a});
  $('lang').querySelector('span').textContent=zh?'EN':'中文';
- scenes();selectScene(index,false);results();sync()
+ if(real){
+  document.body.classList.add('drive');
+  $('scrub').max=duration;
+  $('paths').setAttribute('aria-pressed',paths);
+  $('cams').innerHTML=cams.map(c=>'<button><canvas width="256" height="128" aria-hidden="true"></canvas><span>'+L(...c)+'</span></button>').join('');
+  swap('cams',selectCamera);selectCamera(camera);showFrame();if(!driveVideo)loadDrive()
+ }else{scenes();selectScene(index,false)}
+ results();sync()
 }
 $('lang').onclick=()=>{zh=!zh;try{localStorage.setItem('hydra-lang',zh?'zh':'en')}catch{}localize()};
 localize();
