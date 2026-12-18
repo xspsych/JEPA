@@ -1,0 +1,5 @@
+# Direct execution from the extracted source directory, Python 3.12.
+numpy>=1.26,<3
+scipy>=1.13,<2
+torch>=2.3,<3
+scikit-learn>=1.4,<2

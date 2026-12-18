@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "seeds": [
+    421,
+    422,
+    423
+  ],
+  "sha256": {
+    "B8_static.npz": "0b292210b2d17d7f97d42b231e3ef11ce2cb504c1e8255ed01996b8c302a5d7d",
+    "C8_static.npz": "dfb4c54000e20b766c8a9902ef18722a87181649b0d25e65afbf8ff01a5df58d",
+    "speed_B8_history.npz": "8b2a36d78e084f48f62b524ece5e475475fe519a59695c6f3840ad57947ab66e",
+    "speed_B8_memory.npz": "2969931fabba3751d60baf15eed2f68fffa915025a116d4b12384d8ae74ea3c2",
+    "speed_C8_history.npz": "1b72666cd5d9bd3dbd0a602d612d6282dbc4f6c6504216dad3f10b16d183d093",
+    "speed_C8_memory.npz": "7decac70b9cf9fd7ef6b3cec6ff908bc86f028b825ca5da01e120a0620a05d9f",
+    "speed_norm.npz": "f3feca0254862429d8375eb16f581d2a148055989c73a5cb5aad34da7c75f31a",
+    "v1_B8_history.npz": "9f81a7b3f5b94cb1fdf9b1d6860fcfef4b2075712acec538c5fd16a78780b2b8",
+    "v1_B8_memory.npz": "1f55b84bae743fafed3e103719fea301f295c97e0fb5b975e7ffa2b4cb41cf37",
+    "v1_C8_history.npz": "358a33597192e6f86ea93190d00b6f12b9dedd1fd44e8f1fd5081e3237443560",
+    "v1_C8_memory.npz": "e421fe6d3695cdb0131cb50b1d14fc7fb77c165fcde9f0b7bf7ddd462752b21c",
+    "v1_norm.npz": "79291b1488aaac5b6036659cc3ad766347462e118136deef2ffe32702c63fede",
+    "v2_B8_history.npz": "af8f6d893dc4e282a7ba0a1f6832e2013ce7f18d970eed87b112ad60237b7bc9",
+    "v2_B8_memory.npz": "1e5ae7a80cda34f96f98acfe39c8bebc4456b24a9633d16df1cd4544515d9367",
+    "v2_C8_history.npz": "5335dd5889160e759a7976d965f8759c83dca7e676686093a9f0991656618c82",
+    "v2_C8_memory.npz": "2f49b78c29a9aa1e26ef2eedba4dfbc75e840afd748f9b2a38d94581de30c6a3",
+    "v2_norm.npz": "0f16b234558d1e5223a70ac47480a71781877f1e9ffd5c61e10c0cbfc4133754"
+  }
+}
